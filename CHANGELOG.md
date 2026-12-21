@@ -1,3 +1,10 @@
+# [2.14.0](https://github.com/kristos80/hook/compare/v2.13.1...v2.14.0) (2026-12-21)
+
+
+### Features
+
+* emit E_USER_DEPRECATED when $acceptedArgs is passed ([4cc4f7b](https://github.com/kristos80/hook/commit/4cc4f7bf8bda203008c8299c855a60aee416f2b6))
+
 ## [2.13.1](https://github.com/kristos80/hook/compare/v2.13.0...v2.13.1) (2026-10-30)
 
 
