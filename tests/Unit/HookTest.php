@@ -192,11 +192,11 @@ final class HookTest extends TestCase {
 
 		$hook->addFilter("test_filter", function(int $value, int $constant) {
 			return $value * $constant;
-		}, 10, 2);
+		}, 10);
 
 		$hook->addFilter("test_filter", function(int $value, int $constant) {
 			return $value + $constant;
-		}, 1, 2);
+		}, 1);
 
 		$result = $hook->applyFilter("test_filter", 1, 5);
 		$this->assertEquals(30, $result);
@@ -300,7 +300,7 @@ final class HookTest extends TestCase {
 		$hook->addFilter("test_filter", function(string $value, string $extra) use (&$receivedArgs): string {
 			$receivedArgs = func_get_args();
 			return $value . $extra;
-		}, 10, 2);
+		});
 
 		$result = $hook->applyFilter("test_filter", "hello", "world", requireTypedParameters: TRUE);
 
@@ -1716,6 +1716,95 @@ final class HookTest extends TestCase {
 
 		$hook->doAction("test_action");
 		$this->assertEquals(["late"], $calls);
+	}
+
+	/**
+	 * Runs $register while capturing E_USER_DEPRECATED notices, so they are asserted
+	 * on instead of failing the suite through failOnDeprecation.
+	 *
+	 * @param callable(): void $register
+	 * @return array<int, string> The captured deprecation messages.
+	 */
+	private function captureDeprecations(callable $register): array {
+		$messages = [];
+		set_error_handler(function(int $errno, string $errstr) use (&$messages): bool {
+			$messages[] = $errstr;
+			return true;
+		}, E_USER_DEPRECATED);
+		try {
+			$register();
+		} finally {
+			restore_error_handler();
+		}
+		return $messages;
+	}
+
+	/**
+	 * @return void
+	 * @throws CircularDependencyException
+	 */
+	public function test_add_filter_with_accepted_args_emits_deprecation_and_still_registers(): void {
+		$hook = new Hook();
+
+		$messages = $this->captureDeprecations(function() use ($hook): void {
+			$hook->addFilter("deprecated_args", fn(string $v): string => $v . "_ok", 10, 1);
+		});
+
+		$this->assertCount(1, $messages);
+		$this->assertSame(
+			"The \$acceptedArgs parameter of addFilter()/addAction() is ignored and will be removed in the next major version; stop passing it.",
+			$messages[0],
+		);
+		$this->assertSame("x_ok", $hook->applyFilter("deprecated_args", "x"));
+	}
+
+	/**
+	 * @return void
+	 * @throws CircularDependencyException
+	 */
+	public function test_add_action_with_accepted_args_emits_deprecation_and_still_registers(): void {
+		$hook = new Hook();
+		$calls = 0;
+
+		$messages = $this->captureDeprecations(function() use ($hook, &$calls): void {
+			$hook->addAction("deprecated_args_action", function() use (&$calls): void {
+				$calls++;
+			}, 10, 2);
+		});
+
+		$this->assertCount(1, $messages);
+		$hook->doAction("deprecated_args_action");
+		$this->assertSame(1, $calls);
+	}
+
+	/**
+	 * @return void
+	 */
+	public function test_add_filter_without_accepted_args_emits_no_deprecation(): void {
+		$hook = new Hook();
+
+		$messages = $this->captureDeprecations(function() use ($hook): void {
+			$hook->addFilter("no_deprecation", fn(string $v): string => $v);
+			$hook->addAction("no_deprecation_action", function(): void {});
+			$hook->addFilter("explicit_zero", fn(string $v): string => $v, 10, 0);
+		});
+
+		$this->assertSame([], $messages);
+	}
+
+	/**
+	 * Negative values are not the default either, so they must warn too.
+	 *
+	 * @return void
+	 */
+	public function test_add_filter_with_negative_accepted_args_emits_deprecation(): void {
+		$hook = new Hook();
+
+		$messages = $this->captureDeprecations(function() use ($hook): void {
+			$hook->addFilter("negative_args", fn(string $v): string => $v, 10, -1);
+		});
+
+		$this->assertCount(1, $messages);
 	}
 }
 

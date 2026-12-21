@@ -374,7 +374,7 @@ Add a filter callback to one or more hooks.
 
 Alias for `addFilter()`. Use for hooks that don't return values.
 
-> **Note:** The `$acceptedArgs` parameter exists for backwards compatibility but is deprecated and no longer used. PHP natively handles argument count validation.
+> **Note:** The `$acceptedArgs` parameter (fourth argument of `addFilter()` / `addAction()`) exists for backwards compatibility but is deprecated and no longer used — PHP natively handles argument count validation. Passing any value other than `0` emits an `E_USER_DEPRECATED` notice; the parameter will be removed in the next major version, so drop it from your calls.
 
 ### `removeFilter(string|array $hookNames, callable $callback, int|array|null $priority = 10): bool`
 

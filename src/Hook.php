@@ -83,6 +83,7 @@ final class Hook implements HookInterface {
 	 *        $hookNames is a list, an array of priorities may be passed positionally; missing
 	 *        entries fall back to the first priority in the array.
 	 * @param int $acceptedArgs @deprecated No longer used - kept for backwards compatibility.
+	 *        Passing any value other than 0 emits an E_USER_DEPRECATED notice.
 	 * @return void
 	 * @throws InvalidPriorityException When a resolved priority is not an integer.
 	 */
@@ -90,7 +91,7 @@ final class Hook implements HookInterface {
 		callable $callback,
 		array|int $priority = 10,
 		int $acceptedArgs = 0): void {
-		$this->addFilter($hookNames, $callback, $priority);
+		$this->addFilter($hookNames, $callback, $priority, $acceptedArgs);
 	}
 
 	/**
@@ -104,6 +105,7 @@ final class Hook implements HookInterface {
 	 *        $hookNames is a list, an array of priorities may be passed positionally; missing
 	 *        entries fall back to the first priority in the array.
 	 * @param int $acceptedArgs @deprecated No longer used - kept for backwards compatibility.
+	 *        Passing any value other than 0 emits an E_USER_DEPRECATED notice.
 	 * @return void
 	 * @throws InvalidPriorityException When a resolved priority is not an integer.
 	 */
@@ -111,6 +113,13 @@ final class Hook implements HookInterface {
 		callable $callback,
 		array|int $priority = 10,
 		int $acceptedArgs = 0): void {
+		if($acceptedArgs !== 0) {
+			trigger_error(
+				"The \$acceptedArgs parameter of addFilter()/addAction() is ignored and will be removed in the next major version; stop passing it.",
+				E_USER_DEPRECATED,
+			);
+		}
+
 		if(is_string($hookNames)) {
 			$hookNames = [$hookNames];
 		}
